@@ -9,16 +9,25 @@ lazy val core = (projectMatrix in file("core"))
   .jvmPlatform(scalaVersions = Seq(scala3))
   .jsPlatform(
     scalaVersions = Seq(scala3),
-    settings = Seq(scalaJSUseMainModuleInitializer := true),
+    settings = Seq(
+      scalaJSUseMainModuleInitializer := true,
+      // Warning: Scala.js will assume, that it owns this directory. Therefore all other files will be deleted during build.
+      Compile / fastLinkJS / scalaJSLinkerOutputDirectory := (LocalRootProject / baseDirectory).value / "web" / "js",
+    ),
   )
-  // .nativePlatform(scalaVersions = Seq(scala3))
+// .nativePlatform(scalaVersions = Seq(scala3))
 
 lazy val runJvm = inputKey[Unit]("Run JVM code")
 lazy val runJs = inputKey[Unit]("Run JavaScript code")
+lazy val buildWeb = taskKey[Unit]("Build JavaScript code")
 
 lazy val root = rootProject.autoAggregate
   .settings(
     publish / skip := true,
     runJvm := (core.jvm(scalaVersion = scala3) / Compile / run).evaluated,
     runJs := (core.js(scalaVersion = scala3) / Compile / run).evaluated,
+    buildWeb := Def.uncached {
+      val _ = (core.js(scalaVersion = scala3) / Compile / fastLinkJS).value
+      ()
+    },
   )

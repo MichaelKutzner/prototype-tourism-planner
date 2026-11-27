@@ -1,5 +1,6 @@
 # Build artifacts
 target/
+/web/js/
 
 # Build tools
 .bloop/
