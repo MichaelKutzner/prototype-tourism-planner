@@ -9,7 +9,6 @@ import org.scalajs.dom.HTMLSelectElement
 import org.scalajs.dom.HTMLElement
 
 import MapConfig.*
-// import MapConfig.ElementIds
 
 object MapApp {
   private var started = false
@@ -90,7 +89,6 @@ object MapApp {
 
   private def bindControls(map: MapLibreMap): Unit =
     val styleSelect = select(ElementIds.styleSelect)
-    // val styleSelect = select(styleSelectId)
     styleSelect.value = defaultStyleUrl
 
     styleSelect.addEventListener(
@@ -104,27 +102,20 @@ object MapApp {
     val lonInput = input(ElementIds.centerLon)
     val latInput = input(ElementIds.centerLat)
     val zoomInput = input(ElementIds.zoom)
-    // val lonInput = input(centerLonId)
-    // val latInput = input(centerLatId)
-    // val zoomInput = input(zoomId)
 
     lonInput.value = initialCenter(0).toString
     latInput.value = initialCenter(1).toString
     zoomInput.value = initialZoom.toString
 
-    // element(applyViewId).addEventListener(
     element(ElementIds.applyView).addEventListener(
       "click",
       (_: dom.Event) => {
         val center = js.Array(
           readDouble(ElementIds.centerLon, initialCenter(0)),
           readDouble(ElementIds.centerLat, initialCenter(1)),
-          // readDouble(centerLonId, initialCenter(0)),
-          // readDouble(centerLatId, initialCenter(1)),
         )
 
         val zoom = readDouble(ElementIds.zoom, initialZoom)
-        // val zoom = readDouble(zoomId, initialZoom)
 
         map.easeTo(
           obj(
@@ -135,7 +126,6 @@ object MapApp {
       },
     )
 
-    // element(toggleMapId).addEventListener(
     element(ElementIds.toggleMap).addEventListener(
       "click",
       (_: dom.Event) => {
@@ -166,7 +156,6 @@ object MapApp {
 
     fields.foreach { field =>
       result.updateDynamic(field._1)(field._2.asInstanceOf[js.Any])
-      // result.updateDynamic(field._1)(field._2)
     }
 
     result.asInstanceOf[js.Object]
