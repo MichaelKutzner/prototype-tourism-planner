@@ -6,10 +6,19 @@ lazy val core = (projectMatrix in file("core"))
   .settings(
     name := "core",
   )
-  .jvmPlatform(scalaVersions = Seq(scala3))
+  .jvmPlatform(
+    scalaVersions = Seq(scala3),
+    settings = Seq(
+      Compile / unmanagedSourceDirectories += (LocalRootProject / baseDirectory).value / "core" / "jvm" / "src" / "main" / "scala",
+    ),
+  )
   .jsPlatform(
     scalaVersions = Seq(scala3),
     settings = Seq(
+      // Sources
+      Compile / unmanagedSourceDirectories += (LocalRootProject / baseDirectory).value / "core" / "js" / "src" / "main" / "scala",
+      libraryDependencies += "org.scala-js" %% "scalajs-dom" % "2.8.1",
+      // Build options
       scalaJSUseMainModuleInitializer := true,
       // Warning: Scala.js will assume, that it owns this directory. Therefore all other files will be deleted during build.
       Compile / fastLinkJS / scalaJSLinkerOutputDirectory := (LocalRootProject / baseDirectory).value / "web" / "js",

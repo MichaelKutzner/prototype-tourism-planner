@@ -2,12 +2,69 @@
 <html lang="de">
 	<head>
 		<meta charset="utf-8">
-		<title>Tourim planner</title>
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<title>Tourism planner</title>
+		<link rel="stylesheet" href="./vendor/maplibre-gl.css">
+		<style>
+			body {
+				font-family: sans-serif;
+				margin: 2rem;
+			}
+
+			form {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.75rem;
+				align-items: end;
+				margin-bottom: 1rem;
+			}
+
+			label {
+				display: flex;
+				flex-direction: column;
+				gap: 0.25rem;
+			}
+
+			#map {
+				width: 100%;
+				height: 500px;
+				border: 1px solid #ccc;
+			}
+		</style>
 	</head>
 	<body>
 		<h1>Demo site using Scala.js artifact</h1>
-		<p><b>Notice</b>: For now all output will be printed to console only</p>
-		<!-- <script src="./js/main.js" /> -->
+		<p><b>Notice</b>: Map data paths are placeholders in <code>MapConfig</code>.</p>
+		<form>
+			<label>
+				Style
+				<select id="style-select">
+					<option value="https://sgx.geodatenzentrum.de/gdz_basemapde_vektor/styles/bm_web_col.json">Farbe</option>
+					<option value="https://sgx.geodatenzentrum.de/gdz_basemapde_vektor/styles/bm_web_gry.json">Grau</option>
+					<option value="https://sgx.geodatenzentrum.de/gdz_basemapde_vektor/styles/bm_web_top.json">Relief</option>
+					<option value="./styles/light.json">Light</option>
+					<option value="./styles/dark.json">Dark</option>
+				</select>
+			</label>
+			<label>
+				Longitude
+				<input id="center-lon" type="number" step="any">
+			</label>
+			<label>
+				Latitude
+				<input id="center-lat" type="number" step="any">
+			</label>
+			<label>
+				Zoom
+				<input id="zoom" type="number" step="any">
+			</label>
+			<button id="apply-view" type="button">Apply view</button>
+			<button id="toggle-map" type="button">Hide map</button>
+		</form>
+		<div id="map"></div>
+		<script src="./vendor/pmtiles.js"></script>
+		<script src="./vendor/maplibre-gl.js"></script>
+
 		<script src="./js/main.js"></script>
 	</body>
 </html>
