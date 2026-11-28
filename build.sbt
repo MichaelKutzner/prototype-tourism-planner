@@ -5,7 +5,9 @@ ThisBuild / scalaVersion := scala3
 lazy val core = (projectMatrix in file("core"))
   .settings(
     name := "core",
+    // allowMismatchScala := true,
   )
+  .dependsOn(motisClient)
   .jvmPlatform(
     scalaVersions = Seq(scala3),
     settings = Seq(
@@ -24,7 +26,20 @@ lazy val core = (projectMatrix in file("core"))
       Compile / fastLinkJS / scalaJSLinkerOutputDirectory := (LocalRootProject / baseDirectory).value / "web" / "js",
     ),
   )
-// .nativePlatform(scalaVersions = Seq(scala3))
+
+lazy val motisClient = project
+  .in(file("./motis-client/"))
+  .settings(
+    name := "motis-client",
+    scalaVersion := scala3,
+    libraryDependencies ++= Seq(
+      // Copied from generated OpenAPI client
+      "com.softwaremill.sttp.client4" %% "core" % "4.0.15",
+      "com.softwaremill.sttp.client4" %% "circe" % "4.0.15",
+      "io.circe" %% "circe-generic" % "0.14.15",
+    ),
+  )
+  .enablePlugins(ScalaJSPlugin)
 
 lazy val runJvm = inputKey[Unit]("Run JVM code")
 lazy val runJs = inputKey[Unit]("Run JavaScript code")
