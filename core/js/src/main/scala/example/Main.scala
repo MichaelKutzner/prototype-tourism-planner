@@ -22,6 +22,6 @@ import example.motis.client.api.RoutingApi
         toPlace = "51.451480, 7.014658",
       ),
     )
-    .andThen(resp => println(resp))
+    .onComplete(println)
   if hasDom then MapApp.start()
   else println(s"Started with args: ${args.mkString}")
