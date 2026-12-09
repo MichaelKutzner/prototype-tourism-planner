@@ -11,7 +11,7 @@ import org.scalajs.dom.HTMLElement
 import MapConfig.*
 
 import example.{Router, Point}
-import example.DataLoader
+import example.{DataLoader, asFeatureCollection}
 
 object MapApp {
   private var started = false
@@ -40,11 +40,12 @@ object MapApp {
 
   private def installOverlays(map: MapLibreMap): Unit =
     if !overlaysInstalled then
+      val weihnachtsmärkte = DataLoader.getWeihnachtsmärkte
       map.addSource(
         sourceId,
         obj(
           "type" -> "geojson",
-          "data" -> geoJsonUrl,
+          "data" -> js.JSON.parse(weihnachtsmärkte.asFeatureCollection),
         ),
       )
 
@@ -76,7 +77,8 @@ object MapApp {
     if layerEvent.features.nonEmpty then
       val feature = layerEvent.features(0)
       val properties = js.JSON.stringify(feature.properties)
-      val nameValue = feature.properties.asInstanceOf[js.Dynamic].selectDynamic("name")
+      val nameValue =
+        feature.properties.asInstanceOf[js.Dynamic].selectDynamic("name")
       val label =
         if nameValue == null || nameValue == js.undefined then "Feature"
         else nameValue.toString
@@ -149,8 +151,7 @@ object MapApp {
 
         container.style.display = if wasHidden then "block" else "none"
 
-        if wasHidden then
-          map.resize()
+        if wasHidden then map.resize()
       },
     )
 

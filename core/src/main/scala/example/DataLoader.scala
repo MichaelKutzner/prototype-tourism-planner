@@ -5,9 +5,9 @@ import scala.util.{Failure, Success, Try}
 
 import java.time.LocalDate
 
+import io.circe.{Decoder, Encoder, Json, JsonObject}
+import io.circe.generic.semiauto.{deriveDecoder, deriveEncoder}
 import io.circe.parser.decode
-import io.circe.{Decoder, Json}
-import io.circe.generic.semiauto.deriveDecoder
 
 object DataLoader:
   lazy val getWeihnachtsmärkte =
@@ -18,8 +18,7 @@ object DataLoader:
     val nrw = Box(Point(50.5, 6.0), Point(51.5, 8.7)) // Reduced to ≤ 128 POIs
     example.getWeihnachtsmärkte
       .filter(_.datum_bis.valid)
-      .filter(w =>
-        nrw.contains(Point.fromWeihnachtsmarkt(w))
+      .filter(w => nrw.contains(Point.fromWeihnachtsmarkt(w)),
       ) // Restrict to NRW
       .take(128) // Ensure list is at most 128 Weihnachtsmärkte
 
@@ -33,11 +32,42 @@ case class Weihnachtsmarkt(
     lat: Double,
     lng: Double,
     url: String,
-)
+):
+  def toGeoJson = GeoJson(this)
 
 case class PLZ(value: String)
 case class MyDate(date: LocalDate):
   lazy val valid = date != LocalDate.MIN
+
+case class GeoJson(
+    geometry: GeoJson.Point,
+    properties: GeoJson.Properties,
+    `type`: "Feature" = "Feature",
+)
+
+object GeoJson:
+  case class Point(
+      coordinates: Point.Coordinate,
+      `type`: "Point" = "Point",
+  )
+  object Point:
+    type Coordinate = (Double, Double)
+  case class Properties(
+      name: String,
+      url: String,
+      plz: PLZ,
+      ort: String,
+  )
+  def apply(w: Weihnachtsmarkt): GeoJson =
+    GeoJson(
+      geometry = Point(coordinates = (w.lng, w.lat)),
+      properties = Properties(
+        name = w.name,
+        url = w.url,
+        plz = w.plz,
+        ort = w.ort,
+      ),
+    )
 
 given Decoder[Weihnachtsmarkt] = deriveDecoder[Weihnachtsmarkt]
 
@@ -51,3 +81,21 @@ given Decoder[MyDate] = Decoder.decodeString.emapTry[MyDate] { c =>
     )
     .map(MyDate.apply)
 }
+
+given Encoder[PLZ] = Encoder.encodeString.contramap[PLZ](_.value)
+
+given Encoder[GeoJson] = deriveEncoder[GeoJson]
+
+given Encoder[GeoJson.Point] = deriveEncoder[GeoJson.Point]
+
+given Encoder[GeoJson.Properties] = deriveEncoder[GeoJson.Properties]
+
+extension (märkte: List[Weihnachtsmarkt])
+  def asFeatureCollection =
+    import io.circe.syntax.EncoderOps
+    case class FeatureCollection(
+        features: List[GeoJson],
+        `type`: "FeatureCollection" = "FeatureCollection",
+    )
+    given Encoder[FeatureCollection] = deriveEncoder[FeatureCollection]
+    FeatureCollection(märkte.map(_.toGeoJson)).asJson.noSpaces
