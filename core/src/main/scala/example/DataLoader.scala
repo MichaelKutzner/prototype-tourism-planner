@@ -11,7 +11,17 @@ import io.circe.generic.semiauto.deriveDecoder
 
 object DataLoader:
   lazy val getWeihnachtsmärkte =
-    example.getWeihnachtsmärkte.filter(_.datum_bis.valid)
+    case class Box(min: Point, max: Point):
+      def contains(p: Point) =
+        min.lat <= p.lat && p.lat <= max.lat && min.lon <= p.lon && p.lon <= max.lon
+    // val nrw = Box(Point(50.3226909, 5.866314), Point(52.5314935, 9.4617397))
+    val nrw = Box(Point(50.5, 6.0), Point(51.5, 8.7)) // Reduced to ≤ 128 POIs
+    example.getWeihnachtsmärkte
+      .filter(_.datum_bis.valid)
+      .filter(w =>
+        nrw.contains(Point.fromWeihnachtsmarkt(w))
+      ) // Restrict to NRW
+      .take(128) // Ensure list is at most 128 Weihnachtsmärkte
 
 case class Weihnachtsmarkt(
     id: Int,
