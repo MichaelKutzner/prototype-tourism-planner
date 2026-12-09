@@ -10,5 +10,8 @@ import example.map.MapApp
   val hasDom = Try(js.Dynamic.global.document).toOption
     .map(doc => doc != js.undefined && doc != null)
     .getOrElse(false)
+  // val weihnachtsmärkte = example.DataLoader.loadFromFile("weihnachtsmärkte.json")
+  val weihnachtsmärkte = example.getWeihnachtsmärkte
+  println(weihnachtsmärkte.take(5))
   if hasDom then MapApp.start()
   else println(s"Started with args: ${args.mkString}")
