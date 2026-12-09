@@ -9,15 +9,17 @@ import example.motis.client.model.OneToManyIntermodalResponse
 import cats.instances.map
 
 object Router:
-  def findDurations(one: Point, many: List[POI], action: OneToManyIntermodalResponse => Unit) =
+  def findDurations(
+      one: Point,
+      many: List[Weihnachtsmarkt],
+      action: OneToManyIntermodalResponse => Unit,
+  ) =
     val backend = sttp.client4.DefaultFutureBackend()
     backend
       .send(
         RoutingApi("https://motis.routen.nrw/").oneToManyIntermodal(
           one = one.asMany,
-          many = many.map(poi => Point(poi.lat, poi.lon)).asMany,
-          // many = DataLoader.loadPois("data/pois.json").map(poi => Point(poi.lat, poi.lon)).asMany,
-          // many = List(Point(51.451480, 7.014658)).asMany,
+          many = many.map(poi => Point(poi.lat, poi.lng)).asMany,
         ),
       )
       .onComplete(_ match

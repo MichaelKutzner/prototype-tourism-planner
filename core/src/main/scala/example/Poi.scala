@@ -12,9 +12,9 @@ case class Poi(
 )
 
 object Poi:
-  def fromPOI(poi: POI, duration: Duration, paretoSet: Seq[ParetoSetEntry]): Poi =
+  def fromWeihnachtsmarkt(poi: Weihnachtsmarkt, duration: Duration, paretoSet: Seq[ParetoSetEntry]): Poi =
     Poi(
-      geometry = Geometry(coordinates = (poi.lon, poi.lat)),
+      geometry = Geometry(coordinates = (poi.lng, poi.lat)),
       properties = Properties(
         name = poi.name,
         bestTravelTime = Some(paretoSet),
@@ -31,8 +31,6 @@ case class Properties(
     name: String,
     bestTravelTime: Option[Seq[ParetoSetEntry]] = None,
     directTime: Option[Duration] = None,
-    // bestTravelTime: Option[List[(Int, Int)]] = None,
-    // directTime: Option[Double] = None,
 )
 
 given Encoder[Poi] = deriveEncoder[Poi]

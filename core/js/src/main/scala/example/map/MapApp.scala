@@ -117,7 +117,7 @@ object MapApp {
           lat = readDouble(ElementIds.centerLat, initialCenter(1)),
           lon = readDouble(ElementIds.centerLon, initialCenter(0)),
         )
-        val many = DataLoader.getPois
+        val many = DataLoader.getWeihnachtsmärkte
         Router.findDurations(one, many, println)
       },
     )
