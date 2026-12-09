@@ -7,6 +7,7 @@ import scala.concurrent.ExecutionContext.Implicits.global
 import example.motis.client.api.RoutingApi
 import example.motis.client.model.OneToManyIntermodalResponse
 import cats.instances.map
+import example.motis.client.model.OneToManyIntermodalParams
 
 object Router:
   def findDurations(
@@ -17,9 +18,11 @@ object Router:
     val backend = sttp.client4.DefaultFutureBackend()
     backend
       .send(
-        RoutingApi("https://motis.routen.nrw/").oneToManyIntermodal(
-          one = one.asMany,
-          many = many.map(poi => Point(poi.lat, poi.lng)).asMany,
+        RoutingApi("https://motis.routen.nrw/").oneToManyIntermodalPost(
+          OneToManyIntermodalParams(
+            one = one.toString,
+            many = many.map(Point.fromWeihnachtsmarkt).map(_.toString),
+          ),
         ),
       )
       .onComplete(_ match
@@ -31,6 +34,8 @@ object Router:
       )
 
 case class Point(lat: Double, lon: Double):
-  def asMany = s"${lat.toString};${lon.toString}"
+  override def toString: String = s"${lat.toString},${lon.toString}"
 
-extension (l: List[Point]) def asMany = List(l.map(_.asMany).mkString(","))
+object Point:
+  def fromWeihnachtsmarkt(w: Weihnachtsmarkt): Point =
+    Point(w.lat, w.lng)
