@@ -34,5 +34,6 @@ object MapConfig {
     val centerLat = "center-lat"
     val zoom = "zoom"
     val applyView = "apply-view"
+    val routeAll = "route-all"
   }
 }

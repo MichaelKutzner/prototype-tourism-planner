@@ -10,6 +10,9 @@ import org.scalajs.dom.HTMLElement
 
 import MapConfig.*
 
+import example.{Router, Point}
+import example.DataLoader
+
 object MapApp {
   private var started = false
   private var overlaysInstalled = false
@@ -106,6 +109,18 @@ object MapApp {
     lonInput.value = initialCenter(0).toString
     latInput.value = initialCenter(1).toString
     zoomInput.value = initialZoom.toString
+
+    element(ElementIds.routeAll).addEventListener(
+      "click",
+      (_: dom.Event) => {
+        val one = Point(
+          lat = readDouble(ElementIds.centerLat, initialCenter(1)),
+          lon = readDouble(ElementIds.centerLon, initialCenter(0)),
+        )
+        val many = DataLoader.getPois
+        Router.findDurations(one, many, println)
+      },
+    )
 
     element(ElementIds.applyView).addEventListener(
       "click",
