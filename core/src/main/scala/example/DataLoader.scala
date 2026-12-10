@@ -36,7 +36,8 @@ case class Weihnachtsmarkt(
     lng: Double,
     url: String,
 ):
-  def toGeoJson(travelTimes: TravelTimes) = GeoJson(this, travelTimes)
+  def toGeoJson(travelTimes: TravelTimes, day: LocalDate) =
+    GeoJson(this, travelTimes, day)
 
 case class PLZ(value: String)
 case class MyDate(date: LocalDate):
@@ -85,7 +86,11 @@ object GeoJson:
 
     case class Reisezeit(duration: Int, transfers: Int)
 
-  def apply(w: Weihnachtsmarkt, travelTimes: TravelTimes): GeoJson =
+  def apply(
+      w: Weihnachtsmarkt,
+      travelTimes: TravelTimes,
+      day: LocalDate,
+  ): GeoJson =
     extension (seconds: Double) def asMinutes: Int = seconds.toInt / 60
 
     extension (r: ParetoSetEntry)
@@ -93,13 +98,6 @@ object GeoJson:
         duration = r.duration.asMinutes,
         transfers = r.transfers,
       )
-
-    // TODO Pass from request
-    val timeZone = ZoneOffset.ofHours(1) // CET
-    val now = java.time.Instant
-      .parse("2026-12-07T10:30:00Z")
-      .atZone(timeZone)
-      .toLocalDate
 
     GeoJson(
       geometry = Point(coordinates = (w.lng, w.lat)),
@@ -110,7 +108,7 @@ object GeoJson:
         ort = w.ort,
         von = w.datum_von.date.toString,
         bis = w.datum_bis.date.toString,
-        status = Properties.Status.checkRange(now, w),
+        status = Properties.Status.checkRange(day, w),
         schnellsteZeit = travelTimes.bestTimeMinutes,
         fußweg = travelTimes.streetDuration.duration.map(_.asMinutes),
         reisezeiten = travelTimes.transitDurations.map(_.toReisezeit).toList,
@@ -145,7 +143,7 @@ given Encoder[GeoJson.Properties.Reisezeit] =
   deriveEncoder[GeoJson.Properties.Reisezeit]
 
 extension (märkte: List[Weihnachtsmarkt])
-  def asFeatureCollection(durations: List[TravelTimes]) =
+  def asFeatureCollection(durations: List[TravelTimes], day: LocalDate) =
     import io.circe.syntax.EncoderOps
     case class FeatureCollection(
         features: List[GeoJson],
@@ -156,6 +154,6 @@ extension (märkte: List[Weihnachtsmarkt])
       märkte
         .zipAll(durations, märkte(0), TravelTimes())
         .map((weihnachtsmarkt, travelTimes) =>
-          weihnachtsmarkt.toGeoJson(travelTimes),
+          weihnachtsmarkt.toGeoJson(travelTimes, day),
         ),
     ).asJson.noSpaces

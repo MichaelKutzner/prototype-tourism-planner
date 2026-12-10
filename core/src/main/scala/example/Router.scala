@@ -4,6 +4,8 @@ import scala.util.{Try, Success, Failure}
 
 import scala.concurrent.ExecutionContext.Implicits.global
 
+import java.time.OffsetDateTime
+
 import example.motis.client.api.RoutingApi
 import example.motis.client.model.{
   Duration,
@@ -14,18 +16,22 @@ import cats.instances.map
 import example.motis.client.model.OneToManyIntermodalParams
 
 object Router:
+  val baseUrl = "https://motis.routen.nrw/"
+
   def findDurations(
       one: Point,
       many: List[Weihnachtsmarkt],
       action: List[TravelTimes] => Unit,
+      time: OffsetDateTime,
   ) =
     val backend = sttp.client4.DefaultFutureBackend()
     backend
       .send(
-        RoutingApi("https://motis.routen.nrw/").oneToManyIntermodalPost(
+        RoutingApi(baseUrl).oneToManyIntermodalPost(
           OneToManyIntermodalParams(
             one = one.toString,
             many = many.map(Point.fromWeihnachtsmarkt).map(_.toString),
+            time = Some(time),
           ),
         ),
       )
@@ -50,10 +56,10 @@ case class TravelTimes(
 ):
   def bestTimeMinutes =
     extension (seconds: Double) def asMinutes: Int = seconds.toInt / 60
-    (streetDuration.duration.map(_.asMinutes).concat(transitDurations.map(_.duration.asMinutes))).minOption
-    // val bestTransit = transitDurations.map(_.duration.asMinutes).minOption
-    // val duration = streetDuration.duration.map(_.asMinutes)
-    // List(bestTransit, duration).flatten.minOption
+    (streetDuration.duration
+      .map(_.asMinutes)
+      .concat(transitDurations.map(_.duration.asMinutes)))
+      .minOption
 
 extension (response: OneToManyIntermodalResponse)
   def toTravelTimes: List[TravelTimes] =

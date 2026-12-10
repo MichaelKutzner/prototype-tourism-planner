@@ -10,16 +10,27 @@ object MapConfig {
   val sourceId = "sample-features"
   val layerId = "sample-features-circles"
 
-  val initialCenter: js.Array[Double] = js.Array(8.0, 50.0)
-  val initialZoom: Double = 5.0
+  val initialLon = 6.960338
+  val initialLat= 50.937023
+  val initialCenter: js.Array[Double] = js.Array(initialLon, initialLat)
+  val initialZoom: Double = 10.0
 
   val pmtilesUrl = "./data/placeholder.pmtiles"
   val geoJsonUrl = "./data/sample.geojson"
 
   val styles: Seq[MapStyle] = Seq(
-    MapStyle("Farbe", "https://sgx.geodatenzentrum.de/gdz_basemapde_vektor/styles/bm_web_col.json"),
-    MapStyle("Grau", "https://sgx.geodatenzentrum.de/gdz_basemapde_vektor/styles/bm_web_gry.json"),
-    MapStyle("Relief", "https://sgx.geodatenzentrum.de/gdz_basemapde_vektor/styles/bm_web_top.json"),
+    MapStyle(
+      "Farbe",
+      "https://sgx.geodatenzentrum.de/gdz_basemapde_vektor/styles/bm_web_col.json",
+    ),
+    MapStyle(
+      "Grau",
+      "https://sgx.geodatenzentrum.de/gdz_basemapde_vektor/styles/bm_web_gry.json",
+    ),
+    MapStyle(
+      "Relief",
+      "https://sgx.geodatenzentrum.de/gdz_basemapde_vektor/styles/bm_web_top.json",
+    ),
     MapStyle("Light", "./styles/light.json"),
     MapStyle("Dark", "./styles/dark.json"),
   )
@@ -30,10 +41,13 @@ object MapConfig {
     val map = "map"
     val styleSelect = "style-select"
     val toggleMap = "toggle-map"
-    val centerLon = "center-lon"
-    val centerLat = "center-lat"
-    val zoom = "zoom"
-    val applyView = "apply-view"
+    val addressInput = "address"
+    val addressButton = "address-search"
+    val addressStatus = "address-status"
+    val positionLink = "position-link"
+    val zoomValue = "zoom-value"
+    val startTime = "start-time"
+    val resetTime = "reset-time"
     val routeAll = "route-all"
   }
 }

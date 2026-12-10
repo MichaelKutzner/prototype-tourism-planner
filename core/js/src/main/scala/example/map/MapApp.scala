@@ -3,6 +3,9 @@ package example.map
 import scala.scalajs.js
 import scala.util.Try
 
+import java.time.{Instant, LocalDateTime, OffsetDateTime, ZoneOffset}
+import java.time.format.DateTimeFormatter
+
 import org.scalajs.dom
 import org.scalajs.dom.HTMLInputElement
 import org.scalajs.dom.HTMLSelectElement
@@ -12,13 +15,20 @@ import example.motis.client.model.OneToManyIntermodalResponse
 
 import MapConfig.*
 
-import example.{Router, Point}
+import example.{Geocoder, Router, Point}
 import example.{DataLoader, asFeatureCollection}
 import example.TravelTimes
 
 object MapApp {
   private var started = false
   private var overlaysInstalled = false
+
+  private val timeZone = ZoneOffset.ofHours(1) // CET
+
+  private var position: Point =
+    Point(MapConfig.initialLat, MapConfig.initialLon)
+  private var selectedStart: OffsetDateTime = getNow()
+  private var marker: Marker = null
 
   private val weihnachtsmärkte = DataLoader.getWeihnachtsmärkte
   private var travelTimes = List.empty[TravelTimes]
@@ -39,10 +49,26 @@ object MapApp {
         ),
       )
 
-      map.on("style.load", (_: js.Any) => installOverlays(map))
+      map.on(
+        "style.load",
+        (_: js.Any) =>
+          installOverlays(map)
+          installMarker(map),
+      )
       bindControls(map)
 
       println(s"Map initialized with PMTiles source: $pmtilesUrl")
+
+  private def installMarker(map: MapLibreMap): Unit =
+    marker = new Marker(obj("draggable" -> true))
+    marker.setLngLat(pointToLngLat(position)).addTo(map)
+    marker.on(
+      "dragend",
+      (_: js.Any) => {
+        val lngLat = marker.getLngLat()
+        setPosition(map, Point(lngLat.lat, lngLat.lng), moveMap = false)
+      },
+    )
 
   private def installOverlays(map: MapLibreMap): Unit =
     if !overlaysInstalled then
@@ -51,7 +77,10 @@ object MapApp {
         obj(
           "type" -> "geojson",
           "data" -> js.JSON.parse(
-            weihnachtsmärkte.asFeatureCollection(travelTimes),
+            weihnachtsmärkte.asFeatureCollection(
+              travelTimes,
+              selectedStart.toLocalDate,
+            ),
           ),
         ),
       )
@@ -115,6 +144,8 @@ object MapApp {
         (event: js.Any) => showFeature(map, event),
       )
 
+      map.on("moveend", (_: js.Any) => updatePositionDisplay(map))
+
       overlaysInstalled = true
 
   private def showFeature(map: MapLibreMap, event: js.Any): Unit =
@@ -150,45 +181,14 @@ object MapApp {
       },
     )
 
-    val lonInput = input(ElementIds.centerLon)
-    val latInput = input(ElementIds.centerLat)
-    val zoomInput = input(ElementIds.zoom)
-
-    lonInput.value = initialCenter(0).toString
-    latInput.value = initialCenter(1).toString
-    zoomInput.value = initialZoom.toString
-
     element(ElementIds.routeAll).addEventListener(
       "click",
       (_: dom.Event) => {
-        val one = Point(
-          lat = readDouble(ElementIds.centerLat, initialCenter(1)),
-          lon = readDouble(ElementIds.centerLon, initialCenter(0)),
-        )
-        val many = DataLoader.getWeihnachtsmärkte
         Router.findDurations(
-          one,
-          many,
+          position,
+          weihnachtsmärkte,
           updateTravelTimes(map),
-        )
-      },
-    )
-
-    element(ElementIds.applyView).addEventListener(
-      "click",
-      (_: dom.Event) => {
-        val center = js.Array(
-          readDouble(ElementIds.centerLon, initialCenter(0)),
-          readDouble(ElementIds.centerLat, initialCenter(1)),
-        )
-
-        val zoom = readDouble(ElementIds.zoom, initialZoom)
-
-        map.easeTo(
-          obj(
-            "center" -> center,
-            "zoom" -> zoom,
-          ),
+          selectedStart,
         )
       },
     )
@@ -205,17 +205,103 @@ object MapApp {
       },
     )
 
-  private def updateTravelTimes(map: MapLibreMap)(
-      durations: List[TravelTimes],
-  ) =
-    travelTimes = durations
+    val addressInput = input(ElementIds.addressInput)
+    element(ElementIds.addressButton)
+      .addEventListener("click", _ => searchAddress(map))
+    addressInput.addEventListener(
+      "keydown",
+      (e: dom.KeyboardEvent) => {
+        if e.key == "Enter" then
+          e.preventDefault()
+          searchAddress(map)
+      },
+    )
+
+    val startInput = input(ElementIds.startTime)
+    writeStart(startInput, selectedStart)
+    startInput.addEventListener(
+      "change",
+      _ => {
+        selectedStart = readStart(startInput)
+        refreshSource(map) // update Active/Upcoming/Passed colors
+      },
+    )
+
+    element(ElementIds.resetTime).addEventListener(
+      "click",
+      _ => {
+        selectedStart = getNow()
+        writeStart(startInput, selectedStart)
+        refreshSource(map)
+      },
+    )
+
+  private def setPosition(
+      map: MapLibreMap,
+      next: Point,
+      moveMap: Boolean,
+  ): Unit =
+    position = next
+    marker.setLngLat(pointToLngLat(next))
+    if moveMap then
+      map.flyTo(obj("center" -> pointToLngLat(next), "zoom" -> 14))
+    updatePositionDisplay(map)
+
+  private def updatePositionDisplay(map: MapLibreMap): Unit =
+    val lat = position.lat
+    val lon = position.lon
+    val zoom = map.getZoom()
+    val link = element(ElementIds.positionLink)
+    link.textContent = f"$lat%.6f, $lon%.6f"
+    link.setAttribute(
+      "href",
+      s"https://www.openstreetmap.org/?mlat=$lat&mlon=$lon#map=$zoom/$lat/$lon",
+    )
+    element(ElementIds.zoomValue).textContent = f"$zoom%.1f"
+
+  private def searchAddress(map: MapLibreMap): Unit =
+    val addressInput = input(ElementIds.addressInput)
+    val status = element(ElementIds.addressStatus)
+    val text = addressInput.value.trim
+    if text.nonEmpty then
+      status.textContent = "Suche …"
+      Geocoder.resolveAddress(
+        text,
+        m => {
+          setPosition(map, Point(m.lat, m.lon), moveMap = true)
+          status.textContent = m.name
+        },
+        error => status.textContent = error,
+      )
+
+  private def readStart(input: HTMLInputElement): OffsetDateTime =
+    Try(LocalDateTime.parse(input.value))
+      .map(_.atZone(timeZone).toOffsetDateTime)
+      .getOrElse(getNow())
+
+  private def writeStart(input: HTMLInputElement, time: OffsetDateTime): Unit =
+    input.value = time.toLocalDateTime
+      .format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm"))
+
+  private def refreshSource(map: MapLibreMap): Unit =
     map
       .getSource(sourceId)
       .setData(
         js.JSON.parse(
-          weihnachtsmärkte.asFeatureCollection(travelTimes),
+          weihnachtsmärkte
+            .asFeatureCollection(travelTimes, selectedStart.toLocalDate),
         ),
       )
+
+  private def updateTravelTimes(map: MapLibreMap)(
+      durations: List[TravelTimes],
+  ) =
+    travelTimes = durations
+    refreshSource(map)
+
+  private def getNow() = Instant.now.atZone(timeZone).toOffsetDateTime
+
+  private def pointToLngLat(p: Point): js.Array[Double] = js.Array(p.lon, p.lat)
 
   private def readDouble(id: String, fallback: Double): Double =
     Try(input(id).value.toDouble).getOrElse(fallback)

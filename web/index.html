@@ -35,6 +35,11 @@
 	<body>
 		<h1>Demo site using Scala.js artifact</h1>
 		<p><b>Notice</b>: Map data paths are placeholders in <code>MapConfig</code>.</p>
+		<div id="position-info">
+			Position: <a id="position-link" href="#" target="_blank" rel="noopener">-</a>
+			&nbsp;&middot;&nbsp;
+			Zoom: <span id="zoom-value">-</span>
+		</div>
 		<form>
 			<label>
 				Style
@@ -47,21 +52,17 @@
 					<!-- <option value="./styles/dark.json">Dark</option> -->
 				</select>
 			</label>
-			<label>
-				Longitude
-				<input id="center-lon" type="number" step="any">
+			<label>Adresse
+				<input id="address" type="search" placeholder="Adresse" autocomplete="off" />
 			</label>
-			<label>
-				Latitude
-				<input id="center-lat" type="number" step="any">
+			<button id="address-search" type="button">Adresse suchen</button>
+			<span id="address-status"></span>
+			<label>Start
+				<input id="start-time" type="datetime-local" />
 			</label>
-			<label>
-				Zoom
-				<input id="zoom" type="number" step="any">
-			</label>
-			<button id="route-all" type="button">Compute routings</button>
-			<button id="apply-view" type="button">Apply view</button>
-			<button id="toggle-map" type="button">Hide map</button>
+			<button id="reset-time" type="button">Jetzt</button>
+			<button id="route-all" type="button">Berechne Reisezeiten</button>
+			<button id="toggle-map" type="button">Karte ausblenden</button>
 		</form>
 		<div id="map"></div>
 		<script src="./vendor/pmtiles.js"></script>

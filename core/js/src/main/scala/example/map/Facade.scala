@@ -32,6 +32,7 @@ class MapLibreMap(options: js.Object) extends js.Object {
   def easeTo(options: js.Object): Unit = js.native
   def flyTo(options: js.Object): Unit = js.native
   def fitBounds(bounds: js.Array[js.Array[Double]]): Unit = js.native
+  def getZoom(): Double = js.native
 }
 
 @js.native
@@ -47,8 +48,16 @@ class Popup(options: js.Object) extends js.Object {
 @JSGlobal("maplibregl.Marker")
 class Marker(options: js.Object) extends js.Object {
   def setLngLat(coordinates: js.Array[Double]): Marker = js.native
+  def getLngLat(): LngLat = js.native
   def addTo(map: MapLibreMap): Marker = js.native
   def getElement(): HTMLElement = js.native
+  def on(event: String, listener: js.Function1[js.Any, Unit]): Unit = js.native
+}
+
+@js.native
+trait LngLat extends js.Object {
+  val lng: Double = js.native
+  val lat: Double = js.native
 }
 
 @js.native
