@@ -56,13 +56,52 @@ object MapApp {
         ),
       )
 
+      val maxTravelTime =
+        10 until 240 // Time range for color gradient; Will clamp smaller / larger durations
       map.addLayer(
         obj(
           "id" -> layerId,
           "type" -> "circle",
           "source" -> sourceId,
           "paint" -> obj(
-            "circle-color" -> "#d94841",
+            "circle-color" -> js.Array[Any](
+              "case",
+              // no schnellsteZeit
+              js.Array[Any]("==", js.Array[Any]("get", "schnellsteZeit"), null),
+              "#d94841", // red
+              // Active
+              js.Array[Any]("==", js.Array[Any]("get", "status"), "active"),
+              js.Array[Any](
+                "interpolate",
+                js.Array[Any]("linear"),
+                js.Array[Any]("get", "schnellsteZeit"),
+                maxTravelTime.start,
+                "#ccff99", // green
+                maxTravelTime.end,
+                "#F57C00", // orange
+              ),
+              // Upcoming
+              js.Array[Any]("==", js.Array[Any]("get", "status"), "upcoming"),
+              js.Array[Any](
+                "interpolate",
+                js.Array[Any]("linear"),
+                js.Array[Any]("get", "schnellsteZeit"),
+                maxTravelTime.start,
+                "#6699ff", // blue
+                maxTravelTime.end,
+                "#6600ff", // purple
+              ),
+              // Passed / Unknown / ...
+              js.Array[Any](
+                "interpolate",
+                js.Array[Any]("linear"),
+                js.Array[Any]("get", "schnellsteZeit"),
+                maxTravelTime.start,
+                "#800000", // dark red
+                maxTravelTime.end,
+                "#400000", // very dark red
+              ),
+            ),
             "circle-radius" -> 6,
             "circle-stroke-color" -> "#ffffff",
             "circle-stroke-width" -> 1,

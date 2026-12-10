@@ -3,7 +3,7 @@ package example
 import scala.io.Source
 import scala.util.{Failure, Success, Try}
 
-import java.time.LocalDate
+import java.time.{Instant, LocalDate, ZoneOffset}
 
 import io.circe.{Decoder, Encoder, Json, JsonObject}
 import io.circe.generic.semiauto.{deriveDecoder, deriveEncoder}
@@ -60,18 +60,46 @@ object GeoJson:
       url: String,
       plz: PLZ,
       ort: String,
+      von: String,
+      bis: String,
+      status: Properties.Status,
       schnellsteZeit: Option[Int],
       fußweg: Option[Int],
       reisezeiten: List[Properties.Reisezeit],
   )
   object Properties:
+    enum Status:
+      case Active, Upcoming, Passed, Unknown
+
+    object Status:
+      def checkRange(day: LocalDate, w: Weihnachtsmarkt): Status =
+        if w.datum_von.valid then
+          if w.datum_von.date.isBefore(day) || w.datum_von.date.isEqual(day)
+          then
+            if w.datum_bis.valid && (day.isBefore(w.datum_bis.date) || day
+                .isEqual(w.datum_bis.date))
+            then Status.Active
+            else Status.Passed
+          else Status.Upcoming
+        else Status.Unknown
+
     case class Reisezeit(duration: Int, transfers: Int)
 
   def apply(w: Weihnachtsmarkt, travelTimes: TravelTimes): GeoJson =
     extension (seconds: Double) def asMinutes: Int = seconds.toInt / 60
 
     extension (r: ParetoSetEntry)
-      def toReisezeit = Properties.Reisezeit(duration = r.duration.asMinutes, transfers = r.transfers)
+      def toReisezeit = Properties.Reisezeit(
+        duration = r.duration.asMinutes,
+        transfers = r.transfers,
+      )
+
+    // TODO Pass from request
+    val timeZone = ZoneOffset.ofHours(1) // CET
+    val now = java.time.Instant
+      .parse("2026-12-07T10:30:00Z")
+      .atZone(timeZone)
+      .toLocalDate
 
     GeoJson(
       geometry = Point(coordinates = (w.lng, w.lat)),
@@ -80,6 +108,9 @@ object GeoJson:
         url = w.url,
         plz = w.plz,
         ort = w.ort,
+        von = w.datum_von.date.toString,
+        bis = w.datum_bis.date.toString,
+        status = Properties.Status.checkRange(now, w),
         schnellsteZeit = travelTimes.bestTimeMinutes,
         fußweg = travelTimes.streetDuration.duration.map(_.asMinutes),
         reisezeiten = travelTimes.transitDurations.map(_.toReisezeit).toList,
@@ -107,7 +138,11 @@ given Encoder[GeoJson.Point] = deriveEncoder[GeoJson.Point]
 
 given Encoder[GeoJson.Properties] = deriveEncoder[GeoJson.Properties]
 
-given Encoder[GeoJson.Properties.Reisezeit] = deriveEncoder[GeoJson.Properties.Reisezeit]
+given Encoder[GeoJson.Properties.Status] = Encoder.encodeString
+  .contramap[GeoJson.Properties.Status](_.toString.toLowerCase)
+
+given Encoder[GeoJson.Properties.Reisezeit] =
+  deriveEncoder[GeoJson.Properties.Reisezeit]
 
 extension (märkte: List[Weihnachtsmarkt])
   def asFeatureCollection(durations: List[TravelTimes]) =
@@ -119,6 +154,8 @@ extension (märkte: List[Weihnachtsmarkt])
     given Encoder[FeatureCollection] = deriveEncoder[FeatureCollection]
     FeatureCollection(
       märkte
-    .zipAll(durations, märkte(0),TravelTimes())
-    .map((weihnachtsmarkt, travelTimes) => weihnachtsmarkt.toGeoJson(travelTimes)),
+        .zipAll(durations, märkte(0), TravelTimes())
+        .map((weihnachtsmarkt, travelTimes) =>
+          weihnachtsmarkt.toGeoJson(travelTimes),
+        ),
     ).asJson.noSpaces
