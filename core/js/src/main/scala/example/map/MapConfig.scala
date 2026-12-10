@@ -49,5 +49,6 @@ object MapConfig {
     val startTime = "start-time"
     val resetTime = "reset-time"
     val routeAll = "route-all"
+    val results = "results"
   }
 }

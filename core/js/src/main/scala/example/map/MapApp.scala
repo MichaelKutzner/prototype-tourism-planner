@@ -7,6 +7,7 @@ import java.time.{Instant, LocalDateTime, OffsetDateTime, ZoneOffset}
 import java.time.format.DateTimeFormatter
 
 import org.scalajs.dom
+import org.scalajs.dom.document.createElement
 import org.scalajs.dom.HTMLInputElement
 import org.scalajs.dom.HTMLSelectElement
 import org.scalajs.dom.HTMLElement
@@ -15,7 +16,7 @@ import example.motis.client.model.OneToManyIntermodalResponse
 
 import MapConfig.*
 
-import example.{Geocoder, Router, Point}
+import example.{Geocoder, Router, Point, Weihnachtsmarkt}
 import example.{DataLoader, asFeatureCollection}
 import example.TravelTimes
 
@@ -53,7 +54,8 @@ object MapApp {
         "style.load",
         (_: js.Any) =>
           installOverlays(map)
-          installMarker(map),
+          installMarker(map)
+          updateTable,
       )
       bindControls(map)
 
@@ -259,6 +261,63 @@ object MapApp {
     )
     element(ElementIds.zoomValue).textContent = f"$zoom%.1f"
 
+  private def updateTable: Unit =
+    val table = select(ElementIds.results)
+    def clearTable(t: HTMLElement) = t.children.drop(1).map(_.remove())
+    def createCell(tag: String)(label: String) =
+      val heading = createElement(tag)
+      heading.textContent = label
+      heading
+    def createHeading = createCell("th")
+    def createEntry = createCell("td")
+    def createHeader =
+      val header = createElement("tr")
+      header.appendChild(createHeading("Name"))
+      header.appendChild(createHeading("Ort"))
+      header.appendChild(createHeading("Öffnungszeiten"))
+      header.appendChild(createHeading("Schnellste Reisezeit"))
+      header.appendChild(createHeading("Umstiege"))
+      header
+
+    def createRow(w: Weihnachtsmarkt, travelTimes: TravelTimes) =
+      val row = createElement("tr")
+      row.appendChild(createEntry(w.name))
+      row.appendChild(createEntry(s"${w.plz.value} ${w.ort}"))
+      row.appendChild(
+        createEntry(
+          s"${w.datum_von.date.format(DateTimeFormatter.ofPattern("d.M.uuuu"))} – ${w.datum_bis.date
+              .format(DateTimeFormatter.ofPattern("d.M.uuuu"))}",
+        ),
+      )
+      row.appendChild(
+        createEntry(
+          s"""${travelTimes.streetDuration.duration
+              .map(_.toInt / 60)
+              .map(_.toString)
+              .getOrElse("–")} / ${travelTimes.transitDurations
+              .map(_.duration.toInt / 60)
+              .minOption
+              .map(_.toString)
+              .getOrElse("–")}""",
+        ),
+      )
+      val transfers = travelTimes.transitDurations.map(_.transfers)
+      row.appendChild(
+        createEntry(
+          if transfers.isEmpty then "–"
+          else s"${transfers.min} – ${transfers.max}",
+        ),
+      )
+      row
+
+    if table.childElementCount > 0 then clearTable(table)
+    else table.append(createHeader)
+
+    weihnachtsmärkte
+      // .sortWith(???)
+      .zipAll(travelTimes, weihnachtsmärkte(0), TravelTimes())
+      .map((w, t) => table.append(createRow(w, t)))
+
   private def searchAddress(map: MapLibreMap): Unit =
     val addressInput = input(ElementIds.addressInput)
     val status = element(ElementIds.addressStatus)
@@ -298,6 +357,7 @@ object MapApp {
   ) =
     travelTimes = durations
     refreshSource(map)
+    updateTable
 
   private def getNow() = Instant.now.atZone(timeZone).toOffsetDateTime
 
