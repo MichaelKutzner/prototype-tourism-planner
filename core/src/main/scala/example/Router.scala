@@ -5,7 +5,11 @@ import scala.util.{Try, Success, Failure}
 import scala.concurrent.ExecutionContext.Implicits.global
 
 import example.motis.client.api.RoutingApi
-import example.motis.client.model.{Duration, OneToManyIntermodalResponse, ParetoSetEntry}
+import example.motis.client.model.{
+  Duration,
+  OneToManyIntermodalResponse,
+  ParetoSetEntry,
+}
 import cats.instances.map
 import example.motis.client.model.OneToManyIntermodalParams
 
@@ -43,7 +47,13 @@ object Point:
 case class TravelTimes(
     streetDuration: Duration = Duration(None),
     transitDurations: Seq[ParetoSetEntry] = Seq.empty,
-)
+):
+  def bestTimeMinutes =
+    extension (seconds: Double) def asMinutes: Int = seconds.toInt / 60
+    (streetDuration.duration.map(_.asMinutes).concat(transitDurations.map(_.duration.asMinutes))).minOption
+    // val bestTransit = transitDurations.map(_.duration.asMinutes).minOption
+    // val duration = streetDuration.duration.map(_.asMinutes)
+    // List(bestTransit, duration).flatten.minOption
 
 extension (response: OneToManyIntermodalResponse)
   def toTravelTimes: List[TravelTimes] =

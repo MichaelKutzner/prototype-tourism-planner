@@ -9,7 +9,7 @@ import io.circe.{Decoder, Encoder, Json, JsonObject}
 import io.circe.generic.semiauto.{deriveDecoder, deriveEncoder}
 import io.circe.parser.decode
 
-import example.motis.client.model.OneToManyIntermodalResponse
+import example.motis.client.model.{OneToManyIntermodalResponse, ParetoSetEntry}
 
 object DataLoader:
   lazy val getWeihnachtsmärkte =
@@ -36,7 +36,7 @@ case class Weihnachtsmarkt(
     lng: Double,
     url: String,
 ):
-  def toGeoJson = GeoJson(this)
+  def toGeoJson(travelTimes: TravelTimes) = GeoJson(this, travelTimes)
 
 case class PLZ(value: String)
 case class MyDate(date: LocalDate):
@@ -60,8 +60,19 @@ object GeoJson:
       url: String,
       plz: PLZ,
       ort: String,
+      schnellsteZeit: Option[Int],
+      fußweg: Option[Int],
+      reisezeiten: List[Properties.Reisezeit],
   )
-  def apply(w: Weihnachtsmarkt): GeoJson =
+  object Properties:
+    case class Reisezeit(duration: Int, transfers: Int)
+
+  def apply(w: Weihnachtsmarkt, travelTimes: TravelTimes): GeoJson =
+    extension (seconds: Double) def asMinutes: Int = seconds.toInt / 60
+
+    extension (r: ParetoSetEntry)
+      def toReisezeit = Properties.Reisezeit(duration = r.duration.asMinutes, transfers = r.transfers)
+
     GeoJson(
       geometry = Point(coordinates = (w.lng, w.lat)),
       properties = Properties(
@@ -69,6 +80,9 @@ object GeoJson:
         url = w.url,
         plz = w.plz,
         ort = w.ort,
+        schnellsteZeit = travelTimes.bestTimeMinutes,
+        fußweg = travelTimes.streetDuration.duration.map(_.asMinutes),
+        reisezeiten = travelTimes.transitDurations.map(_.toReisezeit).toList,
       ),
     )
 
@@ -93,6 +107,8 @@ given Encoder[GeoJson.Point] = deriveEncoder[GeoJson.Point]
 
 given Encoder[GeoJson.Properties] = deriveEncoder[GeoJson.Properties]
 
+given Encoder[GeoJson.Properties.Reisezeit] = deriveEncoder[GeoJson.Properties.Reisezeit]
+
 extension (märkte: List[Weihnachtsmarkt])
   def asFeatureCollection(durations: List[TravelTimes]) =
     import io.circe.syntax.EncoderOps
@@ -101,4 +117,8 @@ extension (märkte: List[Weihnachtsmarkt])
         `type`: "FeatureCollection" = "FeatureCollection",
     )
     given Encoder[FeatureCollection] = deriveEncoder[FeatureCollection]
-    FeatureCollection(märkte.map(_.toGeoJson)).asJson.noSpaces
+    FeatureCollection(
+      märkte
+    .zipAll(durations, märkte(0),TravelTimes())
+    .map((weihnachtsmarkt, travelTimes) => weihnachtsmarkt.toGeoJson(travelTimes)),
+    ).asJson.noSpaces

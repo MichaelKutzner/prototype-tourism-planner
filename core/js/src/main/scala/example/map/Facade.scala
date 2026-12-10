@@ -26,7 +26,7 @@ class MapLibreMap(options: js.Object) extends js.Object {
   def setStyle(style: Any): Unit = js.native
   def addSource(id: String, source: js.Object): Unit = js.native
   def addLayer(layer: js.Object): Unit = js.native
-  def getSource(id: String): js.Object = js.native
+  def getSource(id: String): GeoJSONSource = js.native
   def resize(): Unit = js.native
   def jumpTo(options: js.Object): Unit = js.native
   def easeTo(options: js.Object): Unit = js.native
@@ -77,4 +77,9 @@ trait MapFeature extends js.Object {
 @js.native
 trait MapGeometry extends js.Object {
   val coordinates: js.Array[Double] = js.native
+}
+
+@js.native
+trait GeoJSONSource extends js.Object {
+  def setData(data: js.Any): Unit = js.native
 }

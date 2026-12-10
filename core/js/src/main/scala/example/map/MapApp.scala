@@ -127,10 +127,11 @@ object MapApp {
           lon = readDouble(ElementIds.centerLon, initialCenter(0)),
         )
         val many = DataLoader.getWeihnachtsmärkte
-        Router.findDurations(one, many, {durations =>
-          travelTimes = durations
-          println(travelTimes)
-        })
+        Router.findDurations(
+          one,
+          many,
+          updateTravelTimes(map),
+        )
       },
     )
 
@@ -164,6 +165,18 @@ object MapApp {
         if wasHidden then map.resize()
       },
     )
+
+  private def updateTravelTimes(map: MapLibreMap)(
+      durations: List[TravelTimes],
+  ) =
+    travelTimes = durations
+    map
+      .getSource(sourceId)
+      .setData(
+        js.JSON.parse(
+          weihnachtsmärkte.asFeatureCollection(travelTimes),
+        ),
+      )
 
   private def readDouble(id: String, fallback: Double): Double =
     Try(input(id).value.toDouble).getOrElse(fallback)
