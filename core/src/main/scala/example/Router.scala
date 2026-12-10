@@ -5,7 +5,7 @@ import scala.util.{Try, Success, Failure}
 import scala.concurrent.ExecutionContext.Implicits.global
 
 import example.motis.client.api.RoutingApi
-import example.motis.client.model.OneToManyIntermodalResponse
+import example.motis.client.model.{Duration, OneToManyIntermodalResponse, ParetoSetEntry}
 import cats.instances.map
 import example.motis.client.model.OneToManyIntermodalParams
 
@@ -13,7 +13,7 @@ object Router:
   def findDurations(
       one: Point,
       many: List[Weihnachtsmarkt],
-      action: OneToManyIntermodalResponse => Unit,
+      action: List[TravelTimes] => Unit,
   ) =
     val backend = sttp.client4.DefaultFutureBackend()
     backend
@@ -28,7 +28,7 @@ object Router:
       .onComplete(_ match
         case Success(value) =>
           value.body match
-            case Right(value) => action(value)
+            case Right(value) => action(value.toTravelTimes)
             case Left(error)  => println(s"Request failed: ${error}")
         case Failure(exception) => println(s"An error occured: ${exception}"),
       )
@@ -39,3 +39,20 @@ case class Point(lat: Double, lon: Double):
 object Point:
   def fromWeihnachtsmarkt(w: Weihnachtsmarkt): Point =
     Point(w.lat, w.lng)
+
+case class TravelTimes(
+    streetDuration: Duration = Duration(None),
+    transitDurations: Seq[ParetoSetEntry] = Seq.empty,
+)
+
+extension (response: OneToManyIntermodalResponse)
+  def toTravelTimes: List[TravelTimes] =
+    response.street_durations
+      .getOrElse(Seq.empty)
+      .zipAll(
+        response.transit_durations.getOrElse(Seq.empty),
+        Duration(None),
+        Seq.empty,
+      )
+      .map(TravelTimes.apply)
+      .toList

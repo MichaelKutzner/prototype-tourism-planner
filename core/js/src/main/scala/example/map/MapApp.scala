@@ -8,14 +8,20 @@ import org.scalajs.dom.HTMLInputElement
 import org.scalajs.dom.HTMLSelectElement
 import org.scalajs.dom.HTMLElement
 
+import example.motis.client.model.OneToManyIntermodalResponse
+
 import MapConfig.*
 
 import example.{Router, Point}
 import example.{DataLoader, asFeatureCollection}
+import example.TravelTimes
 
 object MapApp {
   private var started = false
   private var overlaysInstalled = false
+
+  private val weihnachtsmärkte = DataLoader.getWeihnachtsmärkte
+  private var travelTimes = List.empty[TravelTimes]
 
   def start(): Unit =
     if !started then
@@ -40,12 +46,13 @@ object MapApp {
 
   private def installOverlays(map: MapLibreMap): Unit =
     if !overlaysInstalled then
-      val weihnachtsmärkte = DataLoader.getWeihnachtsmärkte
       map.addSource(
         sourceId,
         obj(
           "type" -> "geojson",
-          "data" -> js.JSON.parse(weihnachtsmärkte.asFeatureCollection),
+          "data" -> js.JSON.parse(
+            weihnachtsmärkte.asFeatureCollection(travelTimes),
+          ),
         ),
       )
 
@@ -120,7 +127,10 @@ object MapApp {
           lon = readDouble(ElementIds.centerLon, initialCenter(0)),
         )
         val many = DataLoader.getWeihnachtsmärkte
-        Router.findDurations(one, many, println)
+        Router.findDurations(one, many, {durations =>
+          travelTimes = durations
+          println(travelTimes)
+        })
       },
     )
 

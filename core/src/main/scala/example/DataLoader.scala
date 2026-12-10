@@ -9,6 +9,8 @@ import io.circe.{Decoder, Encoder, Json, JsonObject}
 import io.circe.generic.semiauto.{deriveDecoder, deriveEncoder}
 import io.circe.parser.decode
 
+import example.motis.client.model.OneToManyIntermodalResponse
+
 object DataLoader:
   lazy val getWeihnachtsmärkte =
     case class Box(min: Point, max: Point):
@@ -18,7 +20,8 @@ object DataLoader:
     val nrw = Box(Point(50.5, 6.0), Point(51.5, 8.7)) // Reduced to ≤ 128 POIs
     example.getWeihnachtsmärkte
       .filter(_.datum_bis.valid)
-      .filter(w => nrw.contains(Point.fromWeihnachtsmarkt(w)),
+      .filter(w =>
+        nrw.contains(Point.fromWeihnachtsmarkt(w)),
       ) // Restrict to NRW
       .take(128) // Ensure list is at most 128 Weihnachtsmärkte
 
@@ -91,7 +94,7 @@ given Encoder[GeoJson.Point] = deriveEncoder[GeoJson.Point]
 given Encoder[GeoJson.Properties] = deriveEncoder[GeoJson.Properties]
 
 extension (märkte: List[Weihnachtsmarkt])
-  def asFeatureCollection =
+  def asFeatureCollection(durations: List[TravelTimes]) =
     import io.circe.syntax.EncoderOps
     case class FeatureCollection(
         features: List[GeoJson],
