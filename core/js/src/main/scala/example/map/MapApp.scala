@@ -314,7 +314,9 @@ object MapApp {
     else table.append(createHeader)
 
     weihnachtsmärkte
-      // .sortWith(???)
+      .sortWith((a, b) =>
+        if a.ort == b.ort then a.name < b.name else a.ort < b.ort,
+      )
       .zipAll(travelTimes, weihnachtsmärkte(0), TravelTimes())
       .map((w, t) => table.append(createRow(w, t)))
 
