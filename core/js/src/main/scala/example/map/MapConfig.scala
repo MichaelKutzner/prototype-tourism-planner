@@ -36,6 +36,7 @@ object MapConfig {
   )
 
   val defaultStyleUrl: String = styles.head.url
+  val defaultSortMode: String = "sortByCity"
 
   object ElementIds {
     val map = "map"
@@ -49,6 +50,7 @@ object MapConfig {
     val startTime = "start-time"
     val resetTime = "reset-time"
     val routeAll = "route-all"
+    val sortSelect = "sort-select"
     val results = "results"
   }
 }

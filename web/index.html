@@ -69,6 +69,15 @@
 			<button id="reset-time" type="button">Jetzt</button>
 			<button id="route-all" type="button">Berechne Reisezeiten</button>
 			<button id="toggle-map" type="button">Karte ausblenden</button>
+
+			<label>
+				Sortieren nach
+				<select id="sort-select">
+					<option value="sortByCity">Stadt</option>
+					<option value="sortByName">Name</option>
+					<option value="sortByFastestRoute">Schnellste Verbindung</option>
+				</select>
+			</label>
 		</form>
 		<div id="map"></div>
 		<script src="./vendor/pmtiles.js"></script>

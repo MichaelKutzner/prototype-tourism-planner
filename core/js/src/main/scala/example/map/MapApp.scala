@@ -55,7 +55,7 @@ object MapApp {
         (_: js.Any) =>
           installOverlays(map)
           installMarker(map)
-          updateTable,
+          updateTable(defaultSortMode),
       )
       bindControls(map)
 
@@ -238,6 +238,16 @@ object MapApp {
       },
     )
 
+    val sortSelect = select(ElementIds.sortSelect)
+    sortSelect.value = defaultSortMode
+    sortSelect.addEventListener(
+      "change",
+      (_: dom.Event) => {
+        println(s"New sort mode: ${sortSelect.value}")
+        updateTable(sortSelect.value)
+      },
+    )
+
   private def setPosition(
       map: MapLibreMap,
       next: Point,
@@ -261,7 +271,7 @@ object MapApp {
     )
     element(ElementIds.zoomValue).textContent = f"$zoom%.1f"
 
-  private def updateTable: Unit =
+  private def updateTable(mode: String): Unit =
     val table = select(ElementIds.results)
     def clearTable(t: HTMLElement) = t.children.drop(1).map(_.remove())
     def createCell(tag: String)(label: String) =
@@ -313,11 +323,24 @@ object MapApp {
     if table.childElementCount > 0 then clearTable(table)
     else table.append(createHeader)
 
+    type Row = (Weihnachtsmarkt, TravelTimes)
+    def sortByName(a: Row, b: Row) = a._1.name < b._1.name
+    def sortByCity(a: Row, b: Row) =
+      if a._1.ort == b._1.ort then a._1.name < b._1.name
+      else a._1.ort < b._1.ort
+    def sortByFastestRoute(a: Row, b: Row) =
+      if a._2.bestTimeMinutes.isEmpty == b._2.bestTimeMinutes.isEmpty then
+        if a._2.bestTimeMinutes == b._2.bestTimeMinutes then sortByName(a, b)
+        else a._2.bestTimeMinutes.get < b._2.bestTimeMinutes.get
+      else a._2.bestTimeMinutes.nonEmpty
+    val sortMode = mode match
+      case "sortByName" => sortByName
+      case "sortByCity" => sortByCity
+      case "sortByFastestRoute" => sortByFastestRoute
+
     weihnachtsmärkte
-      .sortWith((a, b) =>
-        if a.ort == b.ort then a.name < b.name else a.ort < b.ort,
-      )
       .zipAll(travelTimes, weihnachtsmärkte(0), TravelTimes())
+      .sortWith(sortMode)
       .map((w, t) => table.append(createRow(w, t)))
 
   private def searchAddress(map: MapLibreMap): Unit =
@@ -359,7 +382,7 @@ object MapApp {
   ) =
     travelTimes = durations
     refreshSource(map)
-    updateTable
+    updateTable(defaultSortMode)
 
   private def getNow() = Instant.now.atZone(timeZone).toOffsetDateTime
 
