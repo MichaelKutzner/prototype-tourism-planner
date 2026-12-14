@@ -2,6 +2,8 @@ package example.map
 
 import scala.scalajs.js
 
+import example.Bundesland
+
 final case class MapStyle(label: String, url: String)
 
 object MapConfig {
@@ -36,6 +38,7 @@ object MapConfig {
   )
 
   val defaultStyleUrl: String = styles.head.url
+  val defaultBundesland: Bundesland = Bundesland.`Nordrhein-Westfalen`
   val defaultSortMode: String = "sortByCity"
 
   object ElementIds {
@@ -50,6 +53,7 @@ object MapConfig {
     val startTime = "start-time"
     val resetTime = "reset-time"
     val routeAll = "route-all"
+    val bundeslandSelect = "bundesland-select"
     val sortSelect = "sort-select"
     val results = "results"
   }

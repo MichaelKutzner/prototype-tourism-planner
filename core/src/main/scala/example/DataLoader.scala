@@ -10,6 +10,7 @@ import io.circe.generic.semiauto.{deriveDecoder, deriveEncoder}
 import io.circe.parser.decode
 
 import example.motis.client.model.{OneToManyIntermodalResponse, ParetoSetEntry}
+import example.generated.getWeihnachtsmärkteMap
 
 object DataLoader:
   lazy val getWeihnachtsmärkte =
@@ -24,6 +25,21 @@ object DataLoader:
         nrw.contains(Point.fromWeihnachtsmarkt(w)),
       ) // Restrict to NRW
       .take(128) // Ensure list is at most 128 Weihnachtsmärkte
+
+  lazy val weihnachtsmärkteByBundesland =
+    val map = getWeihnachtsmärkteMap.mapValues(data =>
+      decode(data)(using Decoder[List[Weihnachtsmarkt]]).toOption.get
+        .filter(_.datum_bis.valid),
+    )
+    map.foreach((b, m) =>
+      println(s"Bundesland ${b} has ${m.length} Weihnachtsmärkte"),
+    )
+    map.mapValues(
+      _.take(128), // Ensure list is at most 128 Weihnachtsmärkte
+    )
+
+  def getWeihnachtsmärkteByBundesland(b: Bundesland) =
+    weihnachtsmärkteByBundesland(b)
 
 case class Weihnachtsmarkt(
     id: Int,

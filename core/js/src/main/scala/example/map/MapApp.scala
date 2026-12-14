@@ -16,9 +16,11 @@ import example.motis.client.model.OneToManyIntermodalResponse
 
 import MapConfig.*
 
+import example.Bundesland
 import example.{Geocoder, Router, Point, Weihnachtsmarkt}
 import example.{DataLoader, asFeatureCollection}
 import example.TravelTimes
+import example.DataLoader.{getWeihnachtsmärkte, getWeihnachtsmärkteByBundesland}
 
 object MapApp {
   private var started = false
@@ -31,7 +33,7 @@ object MapApp {
   private var selectedStart: OffsetDateTime = getNow()
   private var marker: Marker = null
 
-  private val weihnachtsmärkte = DataLoader.getWeihnachtsmärkte
+  private var weihnachtsmärkte = DataLoader.getWeihnachtsmärkteByBundesland(Bundesland.`Nordrhein-Westfalen`)
   private var travelTimes = List.empty[TravelTimes]
 
   def start(): Unit =
@@ -238,6 +240,16 @@ object MapApp {
       },
     )
 
+    val bundeslandSelect = select(ElementIds.bundeslandSelect)
+    bundeslandSelect.value = defaultBundesland.toString
+    bundeslandSelect.addEventListener(
+      "change",
+      (_: dom.Event) => {
+        println(s"New Bundesland: ${bundeslandSelect.value}")
+        updateBundesland(map, Bundesland.valueOf(bundeslandSelect.value))
+      },
+    )
+
     val sortSelect = select(ElementIds.sortSelect)
     sortSelect.value = defaultSortMode
     sortSelect.addEventListener(
@@ -270,6 +282,11 @@ object MapApp {
       s"https://www.openstreetmap.org/?mlat=$lat&mlon=$lon#map=$zoom/$lat/$lon",
     )
     element(ElementIds.zoomValue).textContent = f"$zoom%.1f"
+
+  private def updateBundesland(map: MapLibreMap, bundesland: Bundesland): Unit =
+    weihnachtsmärkte = getWeihnachtsmärkteByBundesland(bundesland)
+    travelTimes = List()
+    refreshSource(map)
 
   private def updateTable(mode: String): Unit =
     val table = select(ElementIds.results)

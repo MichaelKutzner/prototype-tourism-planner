@@ -1,0 +1,19 @@
+package example
+
+enum Bundesland:
+  case `Baden-Württemberg`
+  case Bayern
+  case Berlin
+  case Brandenburg
+  case Bremen
+  case Hamburg
+  case Hessen
+  case `Mecklenburg-Vorpommern`
+  case Niedersachsen
+  case `Nordrhein-Westfalen`
+  case `Rheinland-Pfalz`
+  case Saarland
+  case Sachsen
+  case `Sachsen-Anhalt`
+  case `Schleswig-Holstein`
+  case Thüringen
