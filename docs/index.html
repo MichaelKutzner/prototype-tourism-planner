@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="de">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<title>Tourism planner</title>
+		<link rel="stylesheet" href="./vendor/maplibre-gl.css">
+		<style>
+			body {
+				font-family: sans-serif;
+				margin: 2rem;
+			}
+
+			form {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.75rem;
+				align-items: end;
+				margin-bottom: 1rem;
+			}
+
+			label {
+				display: flex;
+				flex-direction: column;
+				gap: 0.25rem;
+			}
+
+			#map {
+				width: 100%;
+				height: 500px;
+				border: 1px solid #ccc;
+				margin-bottom: 50px;
+			}
+
+			#results {
+				width: 100%;
+				border: 1px solid black;
+			}
+		</style>
+	</head>
+	<body>
+		<h1>Beispielseite einer interaktiven Berechnung erreichbarer Weihnachtsmärkte</h1>
+		<div>Diese Beispielanwendung ist mit Scala.js and MapLibre erstellt. Die Berechnung der Reisezeiten erfolgt durch MOTIS.</div>
+		<p><b>Hinweis</b>: Die verwendeten Daten sind beispielhaft und daher möglicherweise unvollständig oder fehlerhaft.</p>
+		<div id="position-info">
+			Position: <a id="position-link" href="#" target="_blank" rel="noopener">-</a>
+			&nbsp;&middot;&nbsp;
+			Zoom: <span id="zoom-value">-</span>
+		</div>
+		<form>
+			<label>
+				Style
+				<select id="style-select">
+					<option value="https://sgx.geodatenzentrum.de/gdz_basemapde_vektor/styles/bm_web_col.json">Farbe</option>
+					<option value="https://sgx.geodatenzentrum.de/gdz_basemapde_vektor/styles/bm_web_gry.json">Grau</option>
+					<option value="https://sgx.geodatenzentrum.de/gdz_basemapde_vektor/styles/bm_web_top.json">Relief</option>
+					<!-- Placeholder styles -->
+					<!-- <option value="./styles/light.json">Light</option> -->
+					<!-- <option value="./styles/dark.json">Dark</option> -->
+				</select>
+			</label>
+			<label>Adresse
+				<input id="address" type="search" placeholder="Adresse" autocomplete="off" />
+			</label>
+			<button id="address-search" type="button">Adresse suchen</button>
+			<span id="address-status"></span>
+			<label>Start
+				<input id="start-time" type="datetime-local" />
+			</label>
+			<button id="reset-time" type="button">Jetzt</button>
+			<button id="route-all" type="button">Berechne Reisezeiten</button>
+			<button id="toggle-map" type="button">Karte ausblenden</button>
+
+			<label>
+				Bundesland
+				<select id="bundesland-select">
+					<option value="Baden-Württemberg">Baden-Württemberg</option>
+					<option value="Bayern">Bayern</option>
+					<option value="Berlin">Berlin</option>
+					<option value="Brandenburg">Brandenburg</option>
+					<option value="Bremen">Bremen</option>
+					<option value="Hamburg">Hamburg</option>
+					<option value="Hessen">Hessen</option>
+					<option value="Mecklenburg-Vorpommern">Mecklenburg-Vorpommern</option>
+					<option value="Niedersachsen">Niedersachsen</option>
+					<option value="Nordrhein-Westfalen">Nordrhein-Westfalen</option>
+					<option value="Rheinland-Pfalz">Rheinland-Pfalz</option>
+					<option value="Saarland">Saarland</option>
+					<option value="Sachsen">Sachsen</option>
+					<option value="Sachsen-Anhalt">Sachsen-Anhalt</option>
+					<option value="Schleswig-Holstein">Schleswig-Holstein</option>
+					<option value="Thüringen">Thüringen</option>
+				</select>
+			</label>
+			<label>
+				Sortieren nach
+				<select id="sort-select">
+					<option value="sortByCity">Stadt</option>
+					<option value="sortByName">Name</option>
+					<option value="sortByFastestRoute">Schnellste Verbindung</option>
+				</select>
+			</label>
+		</form>
+		<div id="map"></div>
+		<script src="./vendor/pmtiles.js"></script>
+		<script src="./vendor/maplibre-gl.js"></script>
+
+		<script src="./js/main.js"></script>
+		<table id="results" />
+	</body>
+</html>
