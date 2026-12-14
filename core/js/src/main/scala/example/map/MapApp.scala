@@ -20,7 +20,7 @@ import example.Bundesland
 import example.{Geocoder, Router, Point, Weihnachtsmarkt}
 import example.{DataLoader, asFeatureCollection}
 import example.TravelTimes
-import example.DataLoader.{getWeihnachtsmärkte, getWeihnachtsmärkteByBundesland}
+import example.DataLoader.getWeihnachtsmärkteByBundesland
 
 object MapApp {
   private var started = false

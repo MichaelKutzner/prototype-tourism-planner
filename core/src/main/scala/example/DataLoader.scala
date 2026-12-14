@@ -13,30 +13,26 @@ import example.motis.client.model.{OneToManyIntermodalResponse, ParetoSetEntry}
 import example.generated.getWeihnachtsmärkteMap
 
 object DataLoader:
-  lazy val getWeihnachtsmärkte =
-    case class Box(min: Point, max: Point):
-      def contains(p: Point) =
-        min.lat <= p.lat && p.lat <= max.lat && min.lon <= p.lon && p.lon <= max.lon
-    // val nrw = Box(Point(50.3226909, 5.866314), Point(52.5314935, 9.4617397))
-    val nrw = Box(Point(50.5, 6.0), Point(51.5, 8.7)) // Reduced to ≤ 128 POIs
-    example.getWeihnachtsmärkte
-      .filter(_.datum_bis.valid)
-      .filter(w =>
-        nrw.contains(Point.fromWeihnachtsmarkt(w)),
-      ) // Restrict to NRW
-      .take(128) // Ensure list is at most 128 Weihnachtsmärkte
+  val startDate = LocalDate.of(2026, 12, 1)
+  val maxSize = 128  // Server side limit for One-to-Many
 
   lazy val weihnachtsmärkteByBundesland =
-    val map = getWeihnachtsmärkteMap.mapValues(data =>
-      decode(data)(using Decoder[List[Weihnachtsmarkt]]).toOption.get
-        .filter(_.datum_bis.valid),
-    )
-    map.foreach((b, m) =>
-      println(s"Bundesland ${b} has ${m.length} Weihnachtsmärkte"),
-    )
-    map.mapValues(
-      _.take(128), // Ensure list is at most 128 Weihnachtsmärkte
-    )
+    getWeihnachtsmärkteMap
+      .mapValues(data =>
+        decode(data)(using Decoder[List[Weihnachtsmarkt]]).toOption.get
+          .filter(_.datum_bis.valid)
+          .filter(_.datum_bis.date.compareTo(startDate) >= 0),
+      )
+      .tapEach((b, m) =>
+        if m.size > maxSize then
+          println(
+            s"ERROR: Too many Weihnachtsmärkte (${m.size} in Bundesland ${b})",
+          ),
+      )
+      .tapEach((b, m) => s"Bundesland ${b} has ${m.length} Weihnachtsmärkte")
+      .mapValues(
+        _.take(maxSize), // Ensure list is not too large
+      )
 
   def getWeihnachtsmärkteByBundesland(b: Bundesland) =
     weihnachtsmärkteByBundesland(b)
